@@ -1,65 +1,104 @@
-import Image from "next/image";
+'use client';
+import { useState } from 'react';
+import { saveAs } from 'file-saver';
 
-export default function Home() {
+export default function GeneradorExpedientes() {
+  // Estado para las 5 variables del formulario
+  const [formData, setFormData] = useState({
+    var1: '', var2: '', var3: '', var4: '', var5: ''
+  });
+  const [loading, setLoading] = useState(false);
+
+  // Manejador de cambios en los inputs
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ 
+      ...formData, 
+      [e.target.name]: e.target.value 
+    });
+  };
+
+  // Función principal para generar el Word
+  const generarWord = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData), // Enviamos solo los datos necesarios
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        // Guardamos con un nombre descriptivo y timestamp para evitar duplicados
+        saveAs(blob, `Expediente_Generado_${Date.now()}.docx`);
+      } else {
+        const errorData = await response.json();
+        alert(`Error: ${errorData.causa || "No se pudo generar el archivo."}`);
+      }
+    } catch (error) {
+      console.error("Error en la solicitud:", error);
+      alert("Error de conexión con el servidor.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-900">
+      <div className="max-w-xl w-full bg-white shadow-xl rounded-3xl p-10 border border-slate-100">
+        <header className="mb-8 text-center">
+          <h1 className="text-3xl font-black text-blue-800 mb-2">SISTEMA DE EXPEDIENTES</h1>
+          <p className="text-slate-400 text-sm">Completa los campos para generar el documento oficial en Word.</p>
+        </header>
+
+        {/* Formulario de Variables */}
+        <div className="grid grid-cols-1 gap-5 mb-8">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <div key={n} className="flex flex-col">
+              <label className="text-xs font-bold text-slate-500 uppercase mb-1 ml-1">
+                Información para Variable {n}:
+              </label>
+              <input
+                name={`var${n}`}
+                type="text"
+                onChange={handleChange}
+                required
+                className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-3 focus:border-blue-500 focus:bg-white outline-none transition-all text-black"
+                placeholder={`Escribe aquí el contenido de {{var${n}}}`}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Botón de Acción Único */}
+        <button
+          onClick={generarWord}
+          disabled={loading}
+          className={`w-full py-5 rounded-2xl font-black text-white shadow-lg transition-all active:scale-95 ${
+            loading 
+              ? 'bg-slate-300 cursor-not-allowed' 
+              : 'bg-blue-600 hover:bg-blue-700 hover:shadow-blue-200'
+          }`}
+        >
+          {loading ? (
+            <span className="flex items-center justify-center gap-2">
+              <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              PROCESANDO...
+            </span>
+          ) : (
+            'GENERAR DOCUMENTO WORD'
+          )}
+        </button>
+
+        <footer className="mt-8 text-center">
+          <p className="text-[10px] text-slate-300 font-medium tracking-widest uppercase">
+            Desarrollado para Procesamiento de Datos de Ingeniería
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        </footer>
+      </div>
+    </main>
   );
 }
